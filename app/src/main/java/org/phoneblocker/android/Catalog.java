@@ -26,6 +26,7 @@ final class Catalog {
 
     final List<Entry> apps = new ArrayList<>();
     final Set<String> installers = new HashSet<>(Rules.INSTALLERS);
+    final Set<String> browsers = new HashSet<>(Rules.BROWSERS);
     private final Set<String> safe = new HashSet<>(Arrays.asList("android",
         "com.android.systemui", "com.android.settings", "com.android.phone",
         "com.android.emergency", "com.android.server.telecom", "com.google.android.dialer",
@@ -46,6 +47,14 @@ final class Catalog {
         // Bank transfer apps may handle tel: links. Only exempt the actual dialer and system phone components.
         InputMethodManager imm = c.getSystemService(InputMethodManager.class);
         for (InputMethodInfo input : imm.getEnabledInputMethodList()) safe.add(input.getPackageName());
+        browsers.addAll(resolve(pm,new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER)));
+        Intent link = new Intent(Intent.ACTION_VIEW,Uri.parse("https://example.invalid/"))
+                .addCategory(Intent.CATEGORY_BROWSABLE);
+        for (ResolveInfo r : pm.queryIntentActivities(link,PackageManager.MATCH_ALL | PackageManager.GET_RESOLVED_FILTER)) {
+            if (r.filter != null && r.filter.countDataAuthorities() == 0) browsers.add(r.activityInfo.packageName);
+        }
+        browsers.removeAll(safe);
+        browsers.remove(Rules.OZON);
         Set<String> markets = resolve(pm, new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MARKET));
         Set<String> handlers = resolve(pm, new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + c.getPackageName())));
         handlers.addAll(resolve(pm, new Intent(Intent.ACTION_VIEW).setDataAndType(
@@ -62,6 +71,7 @@ final class Catalog {
             if (!seen.add(a.packageName) || !a.enabled) continue;
             String name = a.loadLabel(pm).toString().replaceAll("[\\p{Cntrl}]", " ").trim();
             Rules.Kind kind = Rules.kind(a.packageName, name, markets.contains(a.packageName));
+            if (kind == Rules.Kind.OTHER && browsers.contains(a.packageName)) kind = Rules.Kind.BROWSER;
             if (kind == Rules.Kind.OTHER && (a.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
             apps.add(new Entry(a.packageName, name, kind));
         }
@@ -75,7 +85,10 @@ final class Catalog {
         result.addAll(Rules.FINANCE);
         result.add(Rules.GO);
         result.add(Rules.MARKET);
-        if (full) result.add(Rules.OZON);
+        if (full) {
+            result.add(Rules.OZON);
+            result.addAll(browsers);
+        }
         for (Entry app : apps) {
             if (Rules.block(app.kind, full, extra.contains(app.pkg))) result.add(app.pkg);
         }

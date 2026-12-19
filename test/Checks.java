@@ -15,6 +15,16 @@ class Checks {
         for (String p : defaults) {
             for (boolean full : new boolean[]{true, false}) check(block(kind(p,"",false),full,false));
         }
+        for (String id : BROWSERS) {
+            check(!block(kind(id,"Internet",false),false,true));
+            check(block(kind(id,"Internet",false),true,false));
+        }
+        for (String id : Arrays.asList("com.google.android.webview","org.telegram.messenger",
+                "com.android.dialer","com.android.settings","com.android.systemui","com.whatsapp")) {
+            check(!block(kind(id,"",false),true,false));
+        }
+        check(block(kind("test.browser","Интернет",false),true,false));
+        check(!block(kind("test.browser","Интернет",false),false,false));
         check(!block(kind(OZON,"Ozon Банк",false), false, true));
         check(block(kind(OZON,"Ozon Банк",false), true, false));
         check(block(kind("new","Заём онлайн",false), false, false));
@@ -22,6 +32,19 @@ class Checks {
         check(block(kind("new","Example",true), false, false));
         check(!block(kind("unknown","Телефон",false), true, false));
         check(block(Kind.OTHER, false, true));
+        check(Deadline.COOL==7_200_000L && Deadline.DAY==86_400_000L);
+        for (long length : new long[]{Deadline.COOL,Deadline.DAY}) {
+            Deadline limit = new Deadline(71,1000+length,500+length,length);
+            check(limit.remaining(71,Long.MAX_VALUE,500)==length);
+            check(limit.remaining(71,0,500+length-1)==1);
+            check(limit.remaining(71,0,500+length)==0);
+            check(limit.remaining(71,0,500+length+1)==0);
+            check(limit.remaining(72,1000+length-1,4)==1);
+            check(limit.remaining(72,1000+length,4)==0);
+            check(limit.remaining(72,1,1)==length);
+        }
+        try { Deadline.checked(1); throw new AssertionError(); }
+        catch (IllegalArgumentException expected) {}
         Deadline d = new Deadline(4, 5000 + Deadline.DAY, 800 + Deadline.DAY);
         check(d.remaining(4, 0, 800) == Deadline.DAY);
         check(d.remaining(4, Long.MAX_VALUE, 801) == Deadline.DAY - 1);
@@ -34,6 +57,6 @@ class Checks {
         check(!a.equals(b));
         check(!Secret.verify("wrong-password".toCharArray(),a));
         check(Secret.verify(test,a));
-        System.out.println("OK: rules, exception, timer, reboot, password");
+        System.out.println("OK: rules, browsers, communication, exception, 2h/24h boundaries, reboot, password");
     }
 }

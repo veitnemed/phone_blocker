@@ -11,6 +11,7 @@ public final class Guard extends AccessibilityService {
     private static Guard instance;
     private Set<String> blocked = Collections.emptySet();
     private long messageTime;
+    private PackageChanges listener;
 
     static boolean ready() { return instance != null; }
 
@@ -28,10 +29,14 @@ public final class Guard extends AccessibilityService {
 
     @Override protected void onServiceConnected() {
         instance = this;
-        new Session(this).reconcile();
+        if (listener == null) listener = PackageChanges.watch(this);
+        Session session = new Session(this);
+        session.reconcile();
+        if (session.remaining()>0) session.discover(new Catalog(this));
         refresh();
     }
     @Override public void onDestroy() {
+        if (listener != null) unregisterReceiver(listener);
         if (instance == this) instance = null;
         super.onDestroy();
     }

@@ -29,13 +29,24 @@ final class Rules {
         "ru.bankuralsib.mb.android ru.openbank.moex ru.mkb.mobile " +
         "com.dzbr robot.zaimer.ru ru.moneyman ru.webbankir ru.ekapusta " +
         "ru.zaymer.android ru.creditplus ru.zaymigo ru.turbozaim");
-    enum Kind { FINANCE, BANK_OZON, SHOP, TRANSPORT, INSTALLER, STORE, OTHER }
+    static final Set<String> BROWSERS = entries(
+        "com.android.chrome com.chrome.beta com.chrome.dev com.chrome.canary " +
+        "com.heytap.browser com.oppo.browser com.coloros.browser com.android.browser " +
+        "org.mozilla.firefox org.mozilla.firefox_beta org.mozilla.fenix org.mozilla.focus " +
+        "com.yandex.browser com.yandex.browser.beta com.yandex.browser.lite " +
+        "ru.yandex.searchplugin ru.yandex.searchplugin.beta com.google.android.googlequicksearchbox " +
+        "com.sec.android.app.sbrowser com.huawei.browser com.mi.globalbrowser " +
+        "com.microsoft.emmx com.brave.browser com.opera.browser com.opera.mini.native " +
+        "com.vivaldi.browser com.duckduckgo.mobile.android org.torproject.torbrowser " +
+        "org.chromium.chrome com.google.android.apps.chrome");
+    enum Kind { BROWSER, FINANCE, BANK_OZON, SHOP, TRANSPORT, INSTALLER, STORE, OTHER }
 
     static Set<String> entries(String words) {
         return new HashSet<>(Arrays.asList(words.split(" ")));
     }
 
     static Kind kind(String pkg, String label, boolean appMarket) {
+        if (BROWSERS.contains(pkg)) return Kind.BROWSER;
         if (OZON.equals(pkg)) return Kind.BANK_OZON;
         if (MARKET.equals(pkg)) return Kind.SHOP;
         if (GO.equals(pkg)) return Kind.TRANSPORT;
@@ -44,6 +55,8 @@ final class Rules {
         String s = label.toLowerCase(Locale.ROOT).replace('ё','е')
             .replaceAll("[^а-яa-z0-9]", "");
         if (s.equals("ozonбанк") || s.equals("ozonbank")) return Kind.BANK_OZON;
+        if (s.equals("интернет") || s.equals("браузер") || s.equals("internetbrowser") ||
+                s.equals("веббраузер")) return Kind.BROWSER;
         if (FINANCE.contains(pkg) || s.contains("банк") || s.contains("bank") ||
                 s.contains("займ") || s.contains("заем") || s.contains("микрокредит") ||
                 s.contains("мфо") || s.contains("заимер") || s.contains("екaпуста") ||
@@ -61,7 +74,7 @@ final class Rules {
     }
 
     static boolean block(Kind kind, boolean full, boolean additional) {
-        if (kind == Kind.BANK_OZON) return full;
+        if (kind == Kind.BANK_OZON || kind == Kind.BROWSER) return full;
         return kind != Kind.OTHER || additional;
     }
 }
